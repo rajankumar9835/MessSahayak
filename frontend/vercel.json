@@ -1,4 +1,12 @@
-{ "rewrites": [
-  { "source": "/api/:path*", "destination": "https://YOUR-BACKEND.vercel.app/api/:path*" },
-  { "source": "/(.*)", "destination": "/index.html" }
-] }
+{
+  "rewrites": [
+    {
+      "source": "/api/:path*",
+      "destination": "https://mess-sahayak.vercel.app/api/:path*"
+    },
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
+    }
+  ]
+}

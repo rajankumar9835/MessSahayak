@@ -2,18 +2,14 @@
   "version": 2,
   "builds": [
     {
-      "src": "backend/src/app.js",
+      "src": "src/app.ts",
       "use": "@vercel/node"
     }
   ],
   "routes": [
     {
-      "src": "/api/(.*)",
-      "dest": "backend/src/app.js"
-    },
-    {
       "src": "/(.*)",
-      "dest": "backend/src/app.js"
+      "dest": "src/app.ts"
     }
   ]
 }
