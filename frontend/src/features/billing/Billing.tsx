@@ -3,7 +3,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { AlertTriangle, Printer } from 'lucide-react'
 import { addAdjustment, finalize, generate, previewMonth } from '../../api/billing.api'
 import { USE_MOCK } from '../../api/client'
-import type { Invoice } from '../../api/types'
+import type { Invoice, Meta } from '../../api/types'
 import { useMe } from '../../hooks/useAuth'
 import { useDebounced } from '../../lib/debounce'
 import { todayIST } from '../../lib/dates'
@@ -46,7 +46,7 @@ export default function Billing() {
   const gm = useMutation({ mutationFn: () => generate(month, year), onSuccess: r => done(`Invoices generated: ${Object.entries(r).map(([k, v]) => `${k} ${v}`).join(', ')}`) })
   const fm = useMutation({ mutationFn: (r: Invoice) => finalize(r.id!, { approveUnmarked: approve || undefined, exceptionNote: approve ? text : undefined }), onSuccess: () => done('Invoice finalized.') })
   const am = useMutation({ mutationFn: (r: Invoice) => addAdjustment(r.id!, { amount: rupeesToPaise(amt), reason: text }), onSuccess: () => done('Adjustment added.') })
-  const rows = q.data?.data ?? []; const meta = q.data?.meta as (typeof q.data extends { meta?: infer M } ? M : never) & { totals?: { totalAmount: number; unmarkedStudents: number } }
+  const rows = q.data?.data ?? []; const meta = q.data?.meta as (Meta & { totals?: { totalAmount: number; unmarkedStudents: number } }) | undefined
   const sel = 'h-11 rounded-lg border px-2 text-base'; const bt = 'h-11 rounded-lg border px-3 text-sm'
   const needText = fin && approve && text.trim().length < 3
   return (
