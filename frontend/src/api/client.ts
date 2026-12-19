@@ -1,6 +1,6 @@
 import type { Envelope } from './types'
 export const USE_MOCK = import.meta.env.VITE_USE_MOCK === 'true'
-const base = import.meta.env.VITE_API_URL ?? ''
+const base = import.meta.env.VITE_API_URL || '/api'
 export class ApiError extends Error {
   constructor(public status: number, public code: string, message: string, public fields?: Record<string, string>, public details?: unknown) { super(message) }
 }
