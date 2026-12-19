@@ -5,6 +5,7 @@ import cookieParser from 'cookie-parser';
 import pinoHttp from 'pino-http';
 import mongoose from 'mongoose';
 import { env } from './config/env';
+import { connectDb } from './config/db';
 import { logger } from './utils/logger';
 import { apiLimiter, originCheck } from './middleware/security';
 import { errorHandler, notFoundHandler } from './middleware/error';
@@ -56,4 +57,24 @@ export function createApp() {
   app.use(notFoundHandler);
   app.use(errorHandler);
   return app;
+}
+
+// Default export for hosts that auto-detect the Express entry file (Vercel looks for src/app.ts and requires a default export).
+// It connects to MongoDB once per warm instance (cached on globalThis), then hands the request to the Express app.
+// Local development and tests keep using createApp() / src/server.ts.
+const cache = globalThis as unknown as { __messApp?: { app?: ReturnType<typeof createApp>; ready?: Promise<void> } };
+export default async function handler(req: any, res: any) {
+  const c = (cache.__messApp ??= {});
+  try {
+    c.app ??= createApp();
+    c.ready ??= (async () => { if (mongoose.connection.readyState !== 1) await connectDb(); })().catch((e) => { c.ready = undefined; throw e; });
+    await c.ready;
+  } catch (e: any) {
+    logger.error({ err: e }, 'BOOT FAILED');
+    res.statusCode = 503;
+    res.setHeader('content-type', 'application/json');
+    res.end(JSON.stringify({ error: { code: 'DB_UNAVAILABLE', message: 'Database unavailable. Check MONGODB_URI and Atlas network access (allow 0.0.0.0/0).' } }));
+    return;
+  }
+  return (c.app as any)(req, res);
 }
