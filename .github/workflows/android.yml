@@ -1,0 +1,24 @@
+name: Build Android APK
+on: { workflow_dispatch: {} }
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: frontend } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - run: npm install
+      - run: npm install @capacitor/core @capacitor/cli @capacitor/android
+      - run: npm run build
+        env:
+          VITE_USE_MOCK: 'false'
+          VITE_API_URL: ${{ secrets.API_URL }}
+      - run: npx cap add android && npx cap sync android
+        env: { CAP_HOSTNAME: '${{ secrets.APP_HOSTNAME }}' }
+      - run: ./gradlew assembleDebug
+        working-directory: frontend/android
+      - uses: actions/upload-artifact@v4
+        with: { name: messmate-apk, path: frontend/android/app/build/outputs/apk/debug/app-debug.apk }
