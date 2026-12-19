@@ -1,3 +1,4 @@
+
 import 'dotenv/config';
 import { z } from 'zod';
 
@@ -15,16 +16,28 @@ const schema = z.object({
 });
 
 const parsed = schema.safeParse(process.env);
+
 if (!parsed.success) {
-  // Print variable names only — never the values.
-  const problems = parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('\n  ');
+  const problems = parsed.error.issues
+    .map((i) => `${i.path.join('.')}: ${i.message}`)
+    .join('\n  ');
+
   console.error(`Invalid environment configuration:\n  ${problems}`);
-  if (process.env.VERCEL) throw new Error(`Invalid environment configuration:\n  ${problems}`); // serverless: report instead of killing the function
+
+  if (process.env.VERCEL) {
+    throw new Error(`Invalid environment configuration:\n  ${problems}`);
+  }
+
   process.exit(1);
 }
+
+const allowedOrigins = parsed.data.CORS_ORIGINS
+  .split(',')
+  .map((origin) => origin.trim().replace(/\/+$/, ''))
+  .filter(Boolean);
 
 export const env = {
   ...parsed.data,
   isProd: parsed.data.NODE_ENV === 'production',
-  corsOrigins: parsed.data.CORS_ORIGINS.split(',').map((s) => s.trim()).filter(Boolean),
+  corsOrigins: allowedOrigins,
 };

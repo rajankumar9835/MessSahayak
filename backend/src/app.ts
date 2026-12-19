@@ -10,8 +10,16 @@ import { env } from './config/env';
 import { connectDb } from './config/db';
 import { logger } from './utils/logger';
 
-import { apiLimiter, originCheck } from './middleware/security';
-import { errorHandler, notFoundHandler } from './middleware/error';
+import {
+  apiLimiter,
+  originCheck,
+  corsOriginCheck
+} from './middleware/security';
+
+import {
+  errorHandler,
+  notFoundHandler
+} from './middleware/error';
 
 import auth from './routes/auth';
 import adminRoutes from './routes/admin';
@@ -31,31 +39,34 @@ export function createApp() {
   app.set('trust proxy', 1);
   app.disable('x-powered-by');
 
+  // HTTP logging
   if (env.NODE_ENV !== 'test') {
     app.use(
       pinoHttp({
         logger,
         autoLogging: {
-          ignore: (r) => r.url === '/health'
+          ignore: (req) => req.url === '/health'
         }
       })
     );
   }
 
+  // Security middleware
   app.use(helmet());
 
+  // CORS configuration
   app.use(
     cors({
-      origin: env.corsOrigins,
+      origin: corsOriginCheck,
       credentials: true,
-      methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE']
+      methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS']
     })
   );
 
   app.use(express.json({ limit: '100kb' }));
   app.use(cookieParser());
 
-  // Root route
+  // Root endpoint
   app.get('/', (_req, res) => {
     res.status(200).json({
       status: 'ok',
@@ -63,7 +74,7 @@ export function createApp() {
     });
   });
 
-  // Health check
+  // Health endpoint
   const health = async (
     _req: express.Request,
     res: express.Response
@@ -89,12 +100,13 @@ export function createApp() {
 
   app.get('/health', health);
 
-  // API middleware
+  // API security and rate limiting
   app.use('/api', apiLimiter, originCheck);
 
-  // API routes
+  // API health
   app.get('/api/health', health);
 
+  // API routes
   app.use('/api/auth', auth);
   app.use('/api/admin', adminRoutes);
   app.use('/api/dashboard', dashboard);
@@ -107,8 +119,10 @@ export function createApp() {
   app.use('/api/reports', reports);
   app.use('/api/audit-logs', auditLogs);
 
-  // 404 and error handling
+  // 404 handler
   app.use(notFoundHandler);
+
+  // Global error handler
   app.use(errorHandler);
 
   return app;
@@ -132,17 +146,17 @@ export default async function handler(req: any, res: any) {
       if (mongoose.connection.readyState !== 1) {
         await connectDb();
       }
-    })().catch((e) => {
+    })().catch((error) => {
       c.ready = undefined;
-      throw e;
+      throw error;
     });
 
     await c.ready;
-  } catch (e: any) {
-    logger.error({ err: e }, 'BOOT FAILED');
+  } catch (error: any) {
+    logger.error({ err: error }, 'BOOT FAILED');
 
     res.statusCode = 503;
-    res.setHeader('content-type', 'application/json');
+    res.setHeader('Content-Type', 'application/json');
 
     res.end(
       JSON.stringify({
