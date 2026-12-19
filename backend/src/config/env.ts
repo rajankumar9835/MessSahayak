@@ -19,6 +19,7 @@ if (!parsed.success) {
   // Print variable names only — never the values.
   const problems = parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('\n  ');
   console.error(`Invalid environment configuration:\n  ${problems}`);
+  if (process.env.VERCEL) throw new Error(`Invalid environment configuration:\n  ${problems}`); // serverless: report instead of killing the function
   process.exit(1);
 }
 
